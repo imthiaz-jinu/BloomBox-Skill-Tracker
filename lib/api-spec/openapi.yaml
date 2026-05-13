@@ -3,13 +3,26 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Personal Skill Tracker API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: skills
+    description: Skill management
+  - name: sessions
+    description: Learning session logs
+  - name: resources
+    description: Skill-linked resources
+  - name: scratchpad
+    description: Quick notes per skill
+  - name: profile
+    description: User profile
+  - name: dashboard
+    description: Analytics and summaries
+
 paths:
   /healthz:
     get:
@@ -24,6 +37,380 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get user profile
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    put:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+
+  /skills:
+    get:
+      operationId: listSkills
+      tags: [skills]
+      summary: List all skills
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Skill"
+    post:
+      operationId: createSkill
+      tags: [skills]
+      summary: Create a skill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SkillInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Skill"
+
+  /skills/{id}:
+    get:
+      operationId: getSkill
+      tags: [skills]
+      summary: Get a skill by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Skill"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateSkill
+      tags: [skills]
+      summary: Update a skill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SkillUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Skill"
+    delete:
+      operationId: deleteSkill
+      tags: [skills]
+      summary: Delete a skill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /skills/{id}/sessions:
+    get:
+      operationId: listSkillSessions
+      tags: [sessions]
+      summary: List sessions for a skill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+
+  /skills/{id}/resources:
+    get:
+      operationId: listSkillResources
+      tags: [resources]
+      summary: List resources for a skill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Resource"
+
+  /skills/{id}/scratchpad:
+    get:
+      operationId: getScratchpad
+      tags: [scratchpad]
+      summary: Get scratchpad for a skill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Scratchpad"
+    put:
+      operationId: upsertScratchpad
+      tags: [scratchpad]
+      summary: Create or update scratchpad for a skill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScratchpadInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Scratchpad"
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List all sessions (recent activity)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Log a learning session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /sessions/{id}:
+    patch:
+      operationId: updateSession
+      tags: [sessions]
+      summary: Update a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Delete a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /resources:
+    post:
+      operationId: createResource
+      tags: [resources]
+      summary: Create a resource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+
+  /resources/{id}:
+    patch:
+      operationId: updateResource
+      tags: [resources]
+      summary: Update a resource
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+    delete:
+      operationId: deleteResource
+      tags: [resources]
+      summary: Delete a resource
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/activity:
+    get:
+      operationId: getActivityFeed
+      tags: [dashboard]
+      summary: Recent activity across all skills (last 10 sessions)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/growth:
+    get:
+      operationId: getGrowthStats
+      tags: [dashboard]
+      summary: Sessions per day for the last 30 days
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GrowthPoint"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +421,265 @@ components:
       required:
         - status
 
+    Profile:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        bio:
+          type: ["string", "null"]
+        goal:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ProfileInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        bio:
+          type: string
+        goal:
+          type: string
+
+    Skill:
+      type: object
+      required: [id, name, category, level, totalMinutes, sessionCount, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        category:
+          type: string
+        color:
+          type: string
+        level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        totalMinutes:
+          type: integer
+        sessionCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    SkillInput:
+      type: object
+      required: [name, category, level]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        category:
+          type: string
+          minLength: 1
+        color:
+          type: string
+        level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+
+    SkillUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        category:
+          type: string
+        color:
+          type: string
+        level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+
+    Session:
+      type: object
+      required: [id, skillId, skillName, durationMinutes, selfRating, date, createdAt]
+      properties:
+        id:
+          type: integer
+        skillId:
+          type: integer
+        skillName:
+          type: string
+        durationMinutes:
+          type: integer
+        selfRating:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        date:
+          type: string
+        createdAt:
+          type: string
+
+    SessionInput:
+      type: object
+      required: [skillId, durationMinutes, selfRating, date]
+      properties:
+        skillId:
+          type: integer
+        durationMinutes:
+          type: integer
+          minimum: 1
+        selfRating:
+          type: integer
+          minimum: 1
+          maximum: 10
+        notes:
+          type: string
+        date:
+          type: string
+
+    SessionUpdate:
+      type: object
+      properties:
+        durationMinutes:
+          type: integer
+          minimum: 1
+        selfRating:
+          type: integer
+          minimum: 1
+          maximum: 10
+        notes:
+          type: string
+        date:
+          type: string
+
+    Resource:
+      type: object
+      required: [id, skillId, skillName, title, type, createdAt]
+      properties:
+        id:
+          type: integer
+        skillId:
+          type: integer
+        skillName:
+          type: string
+        title:
+          type: string
+        url:
+          type: ["string", "null"]
+        type:
+          type: string
+          enum: [link, note, pdf]
+        content:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ResourceInput:
+      type: object
+      required: [skillId, title, type]
+      properties:
+        skillId:
+          type: integer
+        title:
+          type: string
+          minLength: 1
+        url:
+          type: string
+        type:
+          type: string
+          enum: [link, note, pdf]
+        content:
+          type: string
+
+    ResourceUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        url:
+          type: string
+        type:
+          type: string
+          enum: [link, note, pdf]
+        content:
+          type: string
+
+    Scratchpad:
+      type: object
+      required: [id, skillId, content, updatedAt]
+      properties:
+        id:
+          type: integer
+        skillId:
+          type: integer
+        content:
+          type: string
+        updatedAt:
+          type: string
+
+    ScratchpadInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+
+    DashboardSummary:
+      type: object
+      required: [totalSkills, totalMinutes, totalSessions, streakDays, topSkill]
+      properties:
+        totalSkills:
+          type: integer
+        totalMinutes:
+          type: integer
+        totalSessions:
+          type: integer
+        streakDays:
+          type: integer
+        topSkill:
+          type: ["string", "null"]
+        avgRating:
+          type: ["number", "null"]
+
+    ActivityItem:
+      type: object
+      required: [id, skillId, skillName, skillColor, durationMinutes, selfRating, date]
+      properties:
+        id:
+          type: integer
+        skillId:
+          type: integer
+        skillName:
+          type: string
+        skillColor:
+          type: string
+        durationMinutes:
+          type: integer
+        selfRating:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        date:
+          type: string
+
+    GrowthPoint:
+      type: object
+      required: [date, minutes, sessions]
+      properties:
+        date:
+          type: string
+        minutes:
+          type: integer
+        sessions:
+          type: integer
