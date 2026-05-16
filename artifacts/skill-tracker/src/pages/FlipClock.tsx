@@ -89,13 +89,15 @@ function FlipDigit({ value, prevValue }: FlipDigitProps) {
         </div>
       )}
 
-      {/* ── Flip bottom flap ── new digit's bottom half unfolds in (90° → 0°) */}
+      {/* ── Flip bottom flap ── new digit's bottom half unfolds in (90° → 0°)
+           fill-mode `both`: holds rotateX(90deg) during the 260ms delay so the
+           flap stays perpendicular (invisible) until it actually starts rotating. */}
       {flipping && (
         <div
           className={cn(half, "bottom-0 rounded-b-xl border-t-0 shadow-md z-10")}
           style={{
             transformOrigin: "top center",
-            animation: "flipBottom 0.26s ease-out 0.26s forwards",
+            animation: "flipBottom 0.26s ease-out 0.26s both",
             backfaceVisibility: "hidden",
           }}
         >
