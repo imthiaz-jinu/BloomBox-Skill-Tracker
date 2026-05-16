@@ -31,42 +31,61 @@ function FlipDigit({ value, prevValue }: FlipDigitProps) {
     }
   }, [value]);
 
+  // Each half is its own absolute panel (not nested in a wrapper card).
+  // The inner text div is h-[200%] — twice the half-height = full card height —
+  // so the digit is centered across the whole card. Overflow:hidden on the half
+  // clips away the unwanted portion: upper half sees only the top, lower sees only the bottom.
+  const half = "absolute left-0 right-0 h-1/2 overflow-hidden bg-card border border-card-border";
+  const inner = "absolute left-0 right-0 h-[200%] flex items-center justify-center";
+  const digit = "text-4xl md:text-5xl font-bold tabular-nums text-foreground";
+
   return (
     <div className="relative w-16 h-20 md:w-20 md:h-28 select-none" style={{ perspective: "300px" }}>
-      {/* Static card — always shows current value */}
-      <div className="absolute inset-0 rounded-xl overflow-hidden bg-card border border-card-border shadow-md">
-        <div className="absolute top-0 left-0 right-0 h-1/2 overflow-hidden border-b border-border/40">
-          <div className="absolute inset-0 flex items-end justify-center pb-0.5">
-            <span className="text-4xl md:text-5xl font-bold tabular-nums text-foreground">{value}</span>
-          </div>
+
+      {/* ── Static upper half ── top 50%, inner pinned top-0 shows top half of digit */}
+      <div className={cn(half, "top-0 rounded-t-xl border-b-0 shadow-sm")}>
+        <div className={cn(inner, "top-0")}>
+          <span className={digit}>{value}</span>
         </div>
-        <div className="absolute bottom-0 left-0 right-0 h-1/2 overflow-hidden">
-          <div className="absolute inset-0 flex items-start justify-center pt-0.5">
-            <span className="text-4xl md:text-5xl font-bold tabular-nums text-foreground">{value}</span>
-          </div>
+        <div className="absolute bottom-0 left-0 right-0 h-px bg-border/50" />
+      </div>
+
+      {/* ── Static lower half ── bottom 50%, inner pinned bottom-0 shows bottom half of digit */}
+      <div className={cn(half, "bottom-0 rounded-b-xl border-t-0 shadow-sm")}>
+        <div className={cn(inner, "bottom-0")}>
+          <span className={digit}>{value}</span>
         </div>
       </div>
 
-      {/* Flipping top flap — shows prev value, rotates away */}
+      {/* ── Flip top flap ── prev digit's top half folds away (0° → -90°) */}
       {flipping && (
         <div
-          className="absolute top-0 left-0 right-0 h-1/2 overflow-hidden rounded-t-xl z-10"
-          style={{ transformOrigin: "bottom center", animation: "flipTop 0.26s ease-in forwards" }}
+          className={cn(half, "top-0 rounded-t-xl border-b-0 shadow-md z-10")}
+          style={{
+            transformOrigin: "bottom center",
+            animation: "flipTop 0.26s ease-in forwards",
+            backfaceVisibility: "hidden",
+          }}
         >
-          <div className="absolute inset-0 flex items-end justify-center pb-0.5 bg-card border border-card-border border-b-0 rounded-t-xl shadow-md">
-            <span className="text-4xl md:text-5xl font-bold tabular-nums text-foreground">{prevValue}</span>
+          <div className={cn(inner, "top-0")}>
+            <span className={digit}>{prevValue}</span>
           </div>
+          <div className="absolute bottom-0 left-0 right-0 h-px bg-border/50" />
         </div>
       )}
 
-      {/* Flipping bottom flap — reveals current value from below */}
+      {/* ── Flip bottom flap ── new digit's bottom half unfolds in (90° → 0°) */}
       {flipping && (
         <div
-          className="absolute bottom-0 left-0 right-0 h-1/2 overflow-hidden rounded-b-xl z-10"
-          style={{ transformOrigin: "top center", animation: "flipBottom 0.26s ease-out 0.26s forwards" }}
+          className={cn(half, "bottom-0 rounded-b-xl border-t-0 shadow-md z-10")}
+          style={{
+            transformOrigin: "top center",
+            animation: "flipBottom 0.26s ease-out 0.26s forwards",
+            backfaceVisibility: "hidden",
+          }}
         >
-          <div className="absolute inset-0 flex items-start justify-center pt-0.5 bg-card border border-card-border border-t-0 rounded-b-xl shadow-md">
-            <span className="text-4xl md:text-5xl font-bold tabular-nums text-foreground">{value}</span>
+          <div className={cn(inner, "bottom-0")}>
+            <span className={digit}>{value}</span>
           </div>
         </div>
       )}
