@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Slider } from "@/components/ui/slider";
+import { sanitizeUrl, sanitizeText, isUrlSafeForZod } from "@/lib/sanitize";
 
 const sessionSchema = z.object({
   durationMinutes: z.coerce.number().min(1),
@@ -32,7 +33,10 @@ const sessionSchema = z.object({
 const resourceSchema = z.object({
   title: z.string().min(1, "Title required"),
   type: z.enum(["link", "note", "pdf"]),
-  url: z.string().optional(),
+  // Reject javascript:, data:, and other non-http schemes at validation time
+  url: z.string().optional().refine(isUrlSafeForZod, {
+    message: "URL must start with https:// or http://",
+  }),
   content: z.string().optional(),
 });
 
@@ -278,8 +282,10 @@ export default function SkillDetail() {
                       <Icon className="w-4 h-4 text-muted-foreground" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      {resource.url ? (
-                        <a href={resource.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary hover:underline truncate block">
+                      {resource.url && sanitizeUrl(resource.url) ? (
+                        // sanitizeUrl returns "" for javascript:/data: URIs — second line of
+                        // defense after the Zod schema refinement that guards the write path.
+                        <a href={sanitizeUrl(resource.url)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary hover:underline truncate block">
                           {resource.title}
                         </a>
                       ) : (

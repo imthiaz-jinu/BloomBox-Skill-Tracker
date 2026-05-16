@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { sanitizeText } from "@/lib/sanitize";
 
 const COLORS = [
   "#6366f1", "#f97316", "#a855f7", "#3b82f6", "#10b981",
@@ -59,7 +60,7 @@ export default function Skills() {
 
   const onSubmit = (values: FormValues) => {
     createSkill.mutate(
-      { data: { ...values, color: selectedColor } },
+      { data: { ...values, color: selectedColor, name: sanitizeText(values.name, 100), category: sanitizeText(values.category, 100), description: sanitizeText(values.description, 500) } },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getListSkillsQueryKey() });

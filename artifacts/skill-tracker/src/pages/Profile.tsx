@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { sanitizeText } from "@/lib/sanitize";
 
 function formatMinutes(m: number) {
   if (m < 60) return `${m}m`;
@@ -38,7 +39,7 @@ export default function Profile() {
   const save = () => {
     if (!name.trim()) { toast({ title: "Name is required", variant: "destructive" }); return; }
     updateProfile.mutate(
-      { data: { name: name.trim(), bio: bio.trim(), goal: goal.trim() } },
+      { data: { name: sanitizeText(name, 100), bio: sanitizeText(bio, 500), goal: sanitizeText(goal, 200) } },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
