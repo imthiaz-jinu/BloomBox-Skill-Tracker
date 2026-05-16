@@ -20,13 +20,28 @@ interface FlipDigitProps {
 
 function FlipDigit({ value, prevValue }: FlipDigitProps) {
   const [flipping, setFlipping] = useState(false);
+  // displayLower holds the OLD digit for the entire animation duration so the
+  // static lower half never reveals the new number before the bottom flap
+  // rotates in to cover it. Both state updates at 520ms are React-batched →
+  // single render → no visible flash when the bottom flap unmounts.
+  const [displayLower, setDisplayLower] = useState(value);
   const prevRef = useRef(prevValue);
 
   useEffect(() => {
     if (value !== prevRef.current) {
+      const oldVal = prevRef.current;   // capture before overwriting
       prevRef.current = value;
+
+      setDisplayLower(oldVal);          // pin lower half to old digit
       setFlipping(true);
-      const t = setTimeout(() => setFlipping(false), 520);
+
+      // After both flaps finish (260ms top + 260ms bottom = 520ms total),
+      // atomically clear the flip state and reveal new digit in lower half.
+      const t = setTimeout(() => {
+        setFlipping(false);
+        setDisplayLower(value);
+      }, 520);
+
       return () => clearTimeout(t);
     }
   }, [value]);
@@ -42,7 +57,7 @@ function FlipDigit({ value, prevValue }: FlipDigitProps) {
   return (
     <div className="relative w-16 h-20 md:w-20 md:h-28 select-none" style={{ perspective: "300px" }}>
 
-      {/* ── Static upper half ── top 50%, inner pinned top-0 shows top half of digit */}
+      {/* ── Static upper half ── always shows new value immediately (top flap covers it) */}
       <div className={cn(half, "top-0 rounded-t-xl border-b-0 shadow-sm")}>
         <div className={cn(inner, "top-0")}>
           <span className={digit}>{value}</span>
@@ -50,10 +65,10 @@ function FlipDigit({ value, prevValue }: FlipDigitProps) {
         <div className="absolute bottom-0 left-0 right-0 h-px bg-border/50" />
       </div>
 
-      {/* ── Static lower half ── bottom 50%, inner pinned bottom-0 shows bottom half of digit */}
+      {/* ── Static lower half ── shows displayLower (old during flip, new after) */}
       <div className={cn(half, "bottom-0 rounded-b-xl border-t-0 shadow-sm")}>
         <div className={cn(inner, "bottom-0")}>
-          <span className={digit}>{value}</span>
+          <span className={digit}>{displayLower}</span>
         </div>
       </div>
 
