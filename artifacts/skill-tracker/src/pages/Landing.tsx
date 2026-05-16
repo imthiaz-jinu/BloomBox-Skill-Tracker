@@ -1,65 +1,86 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import {
-  LayoutDashboard,
   BookOpen,
   Clock,
   BookMarked,
   StickyNote,
   Timer,
-  GraduationCap,
+  TrendingUp,
+  Zap,
   ArrowRight,
   Sun,
   Moon,
-  TrendingUp,
-  Flame,
-  Star,
+  CheckCircle2,
+  Sparkles,
 } from "lucide-react";
 import { useDarkMode } from "@/hooks/useDarkMode";
 
+function BloomBoxLogo({ size = 32 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Box */}
+      <rect x="3" y="19" width="26" height="10" rx="3" fill="#FDA481" />
+      <rect x="3" y="19" width="26" height="4" rx="2" fill="#B4182D" opacity="0.6" />
+      {/* Stem */}
+      <rect x="15" y="11" width="2" height="10" rx="1" fill="#FDA481" opacity="0.65" />
+      {/* 6 petals */}
+      <ellipse cx="16" cy="8" rx="2.2" ry="4.5" fill="#FDA481" />
+      <ellipse cx="16" cy="8" rx="2.2" ry="4.5" fill="#FDA481" transform="rotate(60 16 8)" opacity="0.75" />
+      <ellipse cx="16" cy="8" rx="2.2" ry="4.5" fill="#B4182D" transform="rotate(120 16 8)" opacity="0.85" />
+      <ellipse cx="16" cy="8" rx="2.2" ry="4.5" fill="#FDA481" transform="rotate(180 16 8)" opacity="0.6" />
+      <ellipse cx="16" cy="8" rx="2.2" ry="4.5" fill="#B4182D" transform="rotate(240 16 8)" opacity="0.75" />
+      <ellipse cx="16" cy="8" rx="2.2" ry="4.5" fill="#FDA481" transform="rotate(300 16 8)" opacity="0.85" />
+      {/* Center */}
+      <circle cx="16" cy="8" r="2.8" fill="#54162B" />
+      <circle cx="16" cy="8" r="1.4" fill="#FDA481" opacity="0.8" />
+    </svg>
+  );
+}
+
 const features = [
   {
-    icon: LayoutDashboard,
-    title: "Analytics Dashboard",
-    desc: "See your streak, total hours, and a 30-day growth chart at a glance.",
-    color: "#8B6348",
+    icon: TrendingUp,
+    title: "Track Your Growth",
+    desc: "Visualize progress with a 30-day chart, streak tracker, and session ratings.",
+    color: "#FDA481",
   },
   {
     icon: BookOpen,
-    title: "Skill Management",
-    desc: "Organize every skill you're learning with levels, categories, and descriptions.",
-    color: "#7A8B48",
+    title: "Organize Your Skills",
+    desc: "Group skills by category and level — see exactly where you stand in each area.",
+    color: "#B4182D",
   },
   {
     icon: Clock,
-    title: "Session Logging",
-    desc: "Log practice sessions with duration and self-rating to track quality over time.",
-    color: "#4878A0",
+    title: "Log Practice Sessions",
+    desc: "Record how long you practiced and how it felt. Small logs compound into mastery.",
+    color: "#FDA481",
   },
   {
     icon: BookMarked,
-    title: "Resource Shelf",
-    desc: "Save books, videos, articles, and course links alongside each skill.",
-    color: "#A04848",
+    title: "Resource Library",
+    desc: "Attach books, videos, courses, and links to any skill for instant reference.",
+    color: "#B4182D",
   },
   {
     icon: StickyNote,
-    title: "Scratchpad Notes",
-    desc: "A dedicated notes area per skill — autosaved as you type.",
-    color: "#7048A0",
+    title: "Skill Scratchpad",
+    desc: "Jot notes, ideas, and breakthroughs — autosaved and always within reach.",
+    color: "#FDA481",
   },
   {
     icon: Timer,
     title: "Focus Timer",
-    desc: "A flip-clock countdown timer with 15, 30, and 60-minute presets.",
-    color: "#A07848",
+    desc: "A flip-clock countdown to lock in focused sessions. No distractions.",
+    color: "#B4182D",
   },
 ];
 
-const stats = [
-  { icon: TrendingUp, label: "Skills tracked", value: "Unlimited" },
-  { icon: Flame, label: "Streak tracking", value: "Daily" },
-  { icon: Star, label: "Session ratings", value: "1–10 scale" },
+const promises = [
+  "See your progress compound week over week",
+  "Build consistency with daily streak tracking",
+  "Keep everything — notes, resources, sessions — in one place",
 ];
 
 export default function Landing() {
@@ -71,14 +92,12 @@ export default function Landing() {
       <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <GraduationCap className="w-4.5 h-4.5 text-primary-foreground" />
-            </div>
-            <span className="font-bold text-foreground text-lg">SkillTrack</span>
+            <BloomBoxLogo size={32} />
+            <span className="font-bold text-foreground text-lg tracking-tight">BloomBox</span>
           </div>
           <nav className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
             <a href="#features" className="hover:text-foreground transition-colors">Features</a>
-            <Link href="/dashboard" className="hover:text-foreground transition-colors">Dashboard</Link>
+            <Link href="/sessions" className="hover:text-foreground transition-colors">Sessions</Link>
             <Link href="/timer" className="hover:text-foreground transition-colors">Timer</Link>
           </nav>
           <div className="flex items-center gap-3">
@@ -91,118 +110,117 @@ export default function Landing() {
             </button>
             <Link
               href="/dashboard"
-              className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
+              className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-lg border border-border bg-card text-foreground text-sm font-medium hover:bg-accent transition-colors"
             >
-              Open App <ArrowRight className="w-3.5 h-3.5" />
+              Sign in
             </Link>
           </div>
         </div>
       </header>
 
       {/* Hero */}
-      <section className="flex-1 flex items-center justify-center px-6 py-24 text-center">
-        <div className="max-w-3xl mx-auto">
+      <section className="relative flex-1 flex items-center justify-center px-6 py-28 text-center overflow-hidden">
+        {/* Background gradient orbs */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <div
+            className="absolute -top-24 -left-24 w-96 h-96 rounded-full opacity-10 blur-3xl"
+            style={{ background: "radial-gradient(circle, #FDA481, transparent)" }}
+          />
+          <div
+            className="absolute -bottom-24 -right-24 w-80 h-80 rounded-full opacity-8 blur-3xl"
+            style={{ background: "radial-gradient(circle, #B4182D, transparent)" }}
+          />
+        </div>
+
+        <div className="relative max-w-4xl mx-auto">
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold mb-8 uppercase tracking-widest"
           >
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/30 bg-primary/8 text-primary text-xs font-medium mb-8">
-              <Flame className="w-3 h-3" /> Personal skill tracker
-            </div>
+            <Sparkles className="w-3 h-3" /> Your personal growth system
           </motion.div>
 
           <motion.h1
-            className="text-5xl md:text-6xl font-bold text-foreground leading-tight mb-6"
-            initial={{ opacity: 0, y: 16 }}
+            className="text-5xl md:text-7xl font-extrabold text-foreground leading-[1.05] mb-6"
+            initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.08 }}
           >
-            Master any skill,
+            Make huge
             <br />
-            <span className="text-primary">one session at a time.</span>
+            <span className="text-primary">impacts</span> in your life.
           </motion.h1>
 
-          {/* Inspiring quote */}
-          <motion.blockquote
-            className="relative mx-auto max-w-xl mb-10"
+          <motion.p
+            className="text-xl text-muted-foreground mb-10 max-w-xl mx-auto leading-relaxed"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.18 }}
           >
-            <div className="border-l-4 border-primary/50 pl-5 py-1 text-left">
-              <p className="text-base md:text-lg text-muted-foreground italic leading-relaxed">
-                "We are what we repeatedly do. Excellence, then, is not an act, but a habit."
-              </p>
-              <footer className="mt-2 text-xs font-semibold text-primary uppercase tracking-wide">
-                — Aristotle
-              </footer>
-            </div>
-          </motion.blockquote>
-
-          <motion.p
-            className="text-muted-foreground text-lg mb-10 max-w-lg mx-auto leading-relaxed"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.24 }}
-          >
-            Log practice sessions, track your progress, organize resources, and watch your
-            consistency build day by day.
+            The gap between who you are and who you could be is built one session at a time.
+            BloomBox helps you close it — deliberately, consistently, beautifully.
           </motion.p>
 
           <motion.div
-            className="flex flex-col sm:flex-row items-center justify-center gap-3"
-            initial={{ opacity: 0, y: 8 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14"
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.32 }}
+            transition={{ duration: 0.5, delay: 0.28 }}
           >
             <Link
               href="/dashboard"
-              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5"
+              className="group flex items-center gap-2.5 px-8 py-4 rounded-2xl font-bold text-lg shadow-lg transition-all duration-200 hover:shadow-xl hover:-translate-y-0.5"
+              style={{
+                background: "linear-gradient(135deg, #FDA481, #B4182D)",
+                color: "#fff",
+              }}
             >
-              <LayoutDashboard className="w-4 h-4" /> Open Dashboard
+              <Zap className="w-5 h-5" />
+              Start Now
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Link>
-            <Link
-              href="/skills"
-              className="flex items-center gap-2 px-6 py-3 rounded-xl border border-border bg-card text-foreground font-medium hover:border-primary/40 hover:bg-accent transition-all"
+            <a
+              href="#features"
+              className="flex items-center gap-2 px-6 py-4 rounded-2xl border border-border bg-card text-foreground font-medium hover:border-primary/40 hover:bg-accent transition-all"
             >
-              <BookOpen className="w-4 h-4" /> Explore Skills
-            </Link>
+              See how it works
+            </a>
           </motion.div>
 
-          {/* Mini stats */}
-          <motion.div
-            className="flex flex-wrap justify-center gap-6 mt-14"
+          {/* Promise list */}
+          <motion.ul
+            className="flex flex-col sm:flex-row flex-wrap justify-center gap-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.42 }}
+            transition={{ duration: 0.6, delay: 0.38 }}
           >
-            {stats.map(({ icon: Icon, label, value }) => (
-              <div key={label} className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Icon className="w-4 h-4 text-primary" />
-                <span className="font-semibold text-foreground">{value}</span>
-                <span>{label}</span>
-              </div>
+            {promises.map((p) => (
+              <li key={p} className="flex items-center gap-2 text-sm text-muted-foreground">
+                <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
+                {p}
+              </li>
             ))}
-          </motion.div>
+          </motion.ul>
         </div>
       </section>
 
       {/* Features */}
-      <section id="features" className="px-6 py-20 bg-card border-t border-border">
+      <section id="features" className="px-6 py-24 border-t border-border">
         <div className="max-w-6xl mx-auto">
           <motion.div
-            className="text-center mb-12"
+            className="text-center mb-14"
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
           >
-            <h2 className="text-3xl font-bold text-foreground mb-3">
-              Everything you need to grow
+            <h2 className="text-4xl font-bold text-foreground mb-4">
+              Built for serious learners
             </h2>
-            <p className="text-muted-foreground max-w-md mx-auto">
-              A focused set of tools designed around how deliberate practice actually works.
+            <p className="text-muted-foreground max-w-md mx-auto text-lg">
+              Every feature exists to help you practice smarter and stay accountable to yourself.
             </p>
           </motion.div>
 
@@ -210,14 +228,14 @@ export default function Landing() {
             {features.map(({ icon: Icon, title, desc, color }, i) => (
               <motion.div
                 key={title}
-                className="group bg-background border border-border rounded-2xl p-6 hover:border-primary/30 hover:shadow-md transition-all duration-200"
+                className="group bg-card border border-card-border rounded-2xl p-6 hover:border-primary/40 hover:shadow-lg transition-all duration-200"
                 initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.4, delay: i * 0.06 }}
               >
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center mb-4"
+                  className="w-11 h-11 rounded-xl flex items-center justify-center mb-4"
                   style={{ backgroundColor: color + "22" }}
                 >
                   <Icon className="w-5 h-5" style={{ color }} />
@@ -230,8 +248,8 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* CTA Banner */}
-      <section className="px-6 py-20 border-t border-border">
+      {/* Final CTA */}
+      <section className="px-6 py-24 border-t border-border">
         <motion.div
           className="max-w-2xl mx-auto text-center"
           initial={{ opacity: 0, y: 12 }}
@@ -239,20 +257,19 @@ export default function Landing() {
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
         >
-          <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto mb-6">
-            <GraduationCap className="w-7 h-7 text-primary" />
-          </div>
-          <h2 className="text-3xl font-bold text-foreground mb-4">
-            Start your streak today.
+          <BloomBoxLogo size={52} />
+          <h2 className="text-4xl font-bold text-foreground mt-6 mb-4">
+            Your best self is waiting.
           </h2>
-          <p className="text-muted-foreground mb-8 max-w-md mx-auto">
-            Every expert was once a beginner. Log your first session and let consistency do the rest.
+          <p className="text-muted-foreground mb-10 max-w-md mx-auto text-lg">
+            Start with one skill. Log one session. Watch what happens when you show up every day.
           </p>
           <Link
-            href="/sessions"
-            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+            href="/skills"
+            className="inline-flex items-center gap-2.5 px-10 py-4 rounded-2xl font-bold text-lg text-white shadow-xl hover:-translate-y-0.5 hover:shadow-2xl transition-all duration-200"
+            style={{ background: "linear-gradient(135deg, #FDA481, #B4182D)" }}
           >
-            <Clock className="w-4 h-4" /> Log a Session
+            <Zap className="w-5 h-5" /> Start Growing
           </Link>
         </motion.div>
       </section>
@@ -261,10 +278,8 @@ export default function Landing() {
       <footer className="border-t border-border px-6 py-8">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 rounded-md bg-primary flex items-center justify-center">
-              <GraduationCap className="w-3.5 h-3.5 text-primary-foreground" />
-            </div>
-            <span className="text-sm font-semibold text-foreground">SkillTrack</span>
+            <BloomBoxLogo size={22} />
+            <span className="text-sm font-bold text-foreground">BloomBox</span>
           </div>
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
             <Link href="/dashboard" className="hover:text-foreground transition-colors">Dashboard</Link>
@@ -273,7 +288,7 @@ export default function Landing() {
             <Link href="/timer" className="hover:text-foreground transition-colors">Timer</Link>
             <Link href="/profile" className="hover:text-foreground transition-colors">Profile</Link>
           </div>
-          <p className="text-xs text-muted-foreground">Stay consistent. Keep growing.</p>
+          <p className="text-xs text-muted-foreground">Bloom intentionally.</p>
         </div>
       </footer>
     </div>

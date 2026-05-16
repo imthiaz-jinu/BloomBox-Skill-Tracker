@@ -20,41 +20,38 @@ interface FlipDigitProps {
 
 function FlipDigit({ value, prevValue }: FlipDigitProps) {
   const [flipping, setFlipping] = useState(false);
+  const prevRef = useRef(prevValue);
 
   useEffect(() => {
-    if (value !== prevValue) {
+    if (value !== prevRef.current) {
+      prevRef.current = value;
       setFlipping(true);
-      const t = setTimeout(() => setFlipping(false), 500);
+      const t = setTimeout(() => setFlipping(false), 520);
       return () => clearTimeout(t);
     }
-  }, [value, prevValue]);
+  }, [value]);
 
   return (
     <div className="relative w-16 h-20 md:w-20 md:h-28 select-none" style={{ perspective: "300px" }}>
-      {/* Static bottom half (shows current value) */}
+      {/* Static card — always shows current value */}
       <div className="absolute inset-0 rounded-xl overflow-hidden bg-card border border-card-border shadow-md">
-        {/* Top half — static current */}
-        <div className="absolute top-0 left-0 right-0 h-1/2 overflow-hidden border-b border-border/50">
-          <div className="absolute inset-0 flex items-end justify-center pb-0.5 bg-card">
+        <div className="absolute top-0 left-0 right-0 h-1/2 overflow-hidden border-b border-border/40">
+          <div className="absolute inset-0 flex items-end justify-center pb-0.5">
             <span className="text-4xl md:text-5xl font-bold tabular-nums text-foreground">{value}</span>
           </div>
         </div>
-        {/* Bottom half — static current */}
         <div className="absolute bottom-0 left-0 right-0 h-1/2 overflow-hidden">
-          <div className="absolute inset-0 flex items-start justify-center pt-0.5 bg-card">
+          <div className="absolute inset-0 flex items-start justify-center pt-0.5">
             <span className="text-4xl md:text-5xl font-bold tabular-nums text-foreground">{value}</span>
           </div>
         </div>
       </div>
 
-      {/* Flip top flap (animates from 0 → -90deg) */}
+      {/* Flipping top flap — shows prev value, rotates away */}
       {flipping && (
         <div
           className="absolute top-0 left-0 right-0 h-1/2 overflow-hidden rounded-t-xl z-10"
-          style={{
-            transformOrigin: "bottom center",
-            animation: "flipTop 0.25s ease-in forwards",
-          }}
+          style={{ transformOrigin: "bottom center", animation: "flipTop 0.26s ease-in forwards" }}
         >
           <div className="absolute inset-0 flex items-end justify-center pb-0.5 bg-card border border-card-border border-b-0 rounded-t-xl shadow-md">
             <span className="text-4xl md:text-5xl font-bold tabular-nums text-foreground">{prevValue}</span>
@@ -62,14 +59,11 @@ function FlipDigit({ value, prevValue }: FlipDigitProps) {
         </div>
       )}
 
-      {/* Flip bottom flap (animates from 90deg → 0) */}
+      {/* Flipping bottom flap — reveals current value from below */}
       {flipping && (
         <div
           className="absolute bottom-0 left-0 right-0 h-1/2 overflow-hidden rounded-b-xl z-10"
-          style={{
-            transformOrigin: "top center",
-            animation: "flipBottom 0.25s ease-out 0.25s forwards",
-          }}
+          style={{ transformOrigin: "top center", animation: "flipBottom 0.26s ease-out 0.26s forwards" }}
         >
           <div className="absolute inset-0 flex items-start justify-center pt-0.5 bg-card border border-card-border border-t-0 rounded-b-xl shadow-md">
             <span className="text-4xl md:text-5xl font-bold tabular-nums text-foreground">{value}</span>
@@ -93,7 +87,7 @@ function DigitGroup({ current, prev, label }: DigitGroupProps) {
         <FlipDigit value={current[0]} prevValue={prev[0]} />
         <FlipDigit value={current[1]} prevValue={prev[1]} />
       </div>
-      <span className="text-xs font-medium text-muted-foreground uppercase tracking-widest">{label}</span>
+      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">{label}</span>
     </div>
   );
 }
@@ -101,14 +95,24 @@ function DigitGroup({ current, prev, label }: DigitGroupProps) {
 export default function FlipClock() {
   const [totalSeconds, setTotalSeconds] = useState(25 * 60);
   const [remaining, setRemaining] = useState(25 * 60);
+  const [prevRemaining, setPrevRemaining] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(false);
-  const [prevRemaining, setPrevRemaining] = useState(25 * 60);
+  const [customInput, setCustomInput] = useState("");
+  const [customError, setCustomError] = useState("");
+
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const tick = useCallback(() => {
+  // Use a ref for the tick fn so the effect doesn't need it as a dep — prevents duplicate intervals
+  const tickFnRef = useRef<() => void>(() => {});
+  tickFnRef.current = () => {
     setRemaining((r) => {
       if (r <= 1) {
+        // Clear interval immediately inside the tick to avoid extra calls
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+          intervalRef.current = null;
+        }
         setRunning(false);
         setDone(true);
         return 0;
@@ -116,28 +120,56 @@ export default function FlipClock() {
       setPrevRemaining(r);
       return r - 1;
     });
-  }, []);
+  };
 
+  // Single effect that starts/stops the interval. `running` is the only dep.
   useEffect(() => {
+    // Always clear any existing interval first — this is the duplicate-timer fix
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
     if (running) {
-      intervalRef.current = setInterval(tick, 1000);
-    } else {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+      intervalRef.current = setInterval(() => tickFnRef.current(), 1000);
     }
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
     };
-  }, [running, tick]);
+  }, [running]);
 
-  function applyPreset(secs: number) {
+  const applyPreset = useCallback((secs: number) => {
+    // Explicitly clear interval before any state changes
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
     setRunning(false);
     setDone(false);
     setTotalSeconds(secs);
     setRemaining(secs);
     setPrevRemaining(secs);
+    setCustomInput("");
+    setCustomError("");
+  }, []);
+
+  function handleCustomSet() {
+    const mins = parseInt(customInput, 10);
+    if (isNaN(mins) || mins < 1 || mins > 480) {
+      setCustomError("Enter a number between 1 and 480.");
+      return;
+    }
+    setCustomError("");
+    applyPreset(mins * 60);
   }
 
   function reset() {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
     setRunning(false);
     setDone(false);
     setRemaining(totalSeconds);
@@ -146,7 +178,6 @@ export default function FlipClock() {
 
   function toggleRunning() {
     if (done) return;
-    setDone(false);
     setRunning((r) => !r);
   }
 
@@ -154,17 +185,12 @@ export default function FlipClock() {
   const secs = remaining % 60;
   const prevMins = Math.floor(prevRemaining / 60);
   const prevSecs = prevRemaining % 60;
-
   const progress = totalSeconds > 0 ? (totalSeconds - remaining) / totalSeconds : 0;
   const circumference = 2 * Math.PI * 90;
 
   return (
     <div className="px-6 py-12 max-w-2xl mx-auto">
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-center mb-10"
-      >
+      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-10">
         <div className="flex items-center justify-center gap-2 mb-2">
           <Timer className="w-5 h-5 text-primary" />
           <h2 className="text-2xl font-bold text-foreground">Focus Timer</h2>
@@ -174,7 +200,7 @@ export default function FlipClock() {
 
       {/* Preset buttons */}
       <motion.div
-        className="flex justify-center gap-3 mb-10"
+        className="flex flex-wrap justify-center gap-3 mb-5"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.1 }}
@@ -185,7 +211,7 @@ export default function FlipClock() {
             onClick={() => applyPreset(seconds)}
             className={cn(
               "px-5 py-2 rounded-xl text-sm font-medium border transition-all duration-150",
-              totalSeconds === seconds && !done
+              totalSeconds === seconds && !customInput
                 ? "bg-primary text-primary-foreground border-primary shadow-sm"
                 : "bg-card text-foreground border-border hover:border-primary/40 hover:bg-accent"
             )}
@@ -195,7 +221,35 @@ export default function FlipClock() {
         ))}
       </motion.div>
 
-      {/* Progress ring + flip clock */}
+      {/* Custom input */}
+      <motion.div
+        className="flex flex-col items-center gap-1.5 mb-10"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.15 }}
+      >
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
+            min={1}
+            max={480}
+            value={customInput}
+            onChange={(e) => { setCustomInput(e.target.value); setCustomError(""); }}
+            onKeyDown={(e) => e.key === "Enter" && handleCustomSet()}
+            placeholder="Custom (min)"
+            className="w-36 px-3 py-2 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+          />
+          <button
+            onClick={handleCustomSet}
+            className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
+          >
+            Set
+          </button>
+        </div>
+        {customError && <p className="text-xs text-destructive">{customError}</p>}
+      </motion.div>
+
+      {/* Clock + progress ring */}
       <motion.div
         className="flex flex-col items-center gap-8"
         initial={{ opacity: 0, scale: 0.97 }}
@@ -203,16 +257,10 @@ export default function FlipClock() {
         transition={{ delay: 0.12 }}
       >
         <div className="relative flex items-center justify-center">
-          {/* SVG ring */}
           <svg width="240" height="240" className="absolute -rotate-90">
-            <circle cx="120" cy="120" r="90" fill="none" stroke="currentColor" strokeWidth="6" className="text-muted/40" />
+            <circle cx="120" cy="120" r="90" fill="none" stroke="currentColor" strokeWidth="6" className="text-muted/30" />
             <circle
-              cx="120"
-              cy="120"
-              r="90"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="6"
+              cx="120" cy="120" r="90" fill="none" stroke="currentColor" strokeWidth="6"
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={circumference * (1 - progress)}
@@ -220,26 +268,16 @@ export default function FlipClock() {
             />
           </svg>
 
-          {/* Flip digits */}
           <div className="flex items-center gap-3 z-10">
-            <DigitGroup
-              current={pad(mins)}
-              prev={pad(prevMins)}
-              label="min"
-            />
+            <DigitGroup current={pad(mins)} prev={pad(prevMins)} label="min" />
             <div className="flex flex-col gap-2.5 pb-5">
               <div className="w-2 h-2 rounded-full bg-primary opacity-80" />
               <div className="w-2 h-2 rounded-full bg-primary opacity-80" />
             </div>
-            <DigitGroup
-              current={pad(secs)}
-              prev={pad(prevSecs)}
-              label="sec"
-            />
+            <DigitGroup current={pad(secs)} prev={pad(prevSecs)} label="sec" />
           </div>
         </div>
 
-        {/* Status */}
         {done && (
           <motion.p
             className="text-primary font-semibold text-sm"
@@ -250,7 +288,6 @@ export default function FlipClock() {
           </motion.p>
         )}
 
-        {/* Controls */}
         <div className="flex items-center gap-4">
           <button
             onClick={reset}
@@ -277,10 +314,8 @@ export default function FlipClock() {
           <div className="w-11 h-11" />
         </div>
 
-        {/* Progress text */}
         <p className="text-xs text-muted-foreground">
-          {Math.round(progress * 100)}% complete
-          {running && " · focus mode on"}
+          {Math.round(progress * 100)}% complete{running && " · focus mode on"}
         </p>
       </motion.div>
     </div>

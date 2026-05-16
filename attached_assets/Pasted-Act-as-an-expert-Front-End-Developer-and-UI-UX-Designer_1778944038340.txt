@@ -1,0 +1,25 @@
+Act as an expert Front-End Developer and UI/UX Designer. We are continuing to update my existing web-based prototype, which is now named "BloomBox". 
+
+CRITICAL CONSTRAINT: Do not rewrite my entire application. Provide only the specific, modular code snippets (HTML, CSS, JS) needed to apply the following updates, and tell me exactly where to replace or insert the code. 
+
+Please address the following updates:
+
+1. Branding & Identity Update:
+   - Change the app name to "BloomBox" throughout the UI.
+   - Replace the current logo with a new, realistic-looking logo design (provide an advanced SVG or detailed CSS representation of a realistic logo fitting the name "BloomBox").
+
+2. Color Palette Overhaul:
+   - Discard the previous brown theme.
+   - Implement the following exact hex codes as CSS custom variables (CSS roots): #181A2F, #242E49, #37415C, #FDA481, #B4182D, and #54162B.
+   - Intelligently assign these colors to backgrounds, primary/secondary text, buttons, and accents to ensure high contrast and a beautiful, modern look. 
+
+3. Home Page & Hero Section Revamp:
+   - Remove the direct "Dashboard" concept from the initial view.
+   - Create a powerful, welcoming introduction that inspires the user to "make huge impacts in their life."
+   - Include a prominent, motivating "Start" button as the primary Call to Action (CTA) that will link to the marking/analytics area.
+
+4. Flip Clock Timer Bug Fix & Feature Addition:
+   - BUG FIX: The current flip clock timer duplicates itself when triggered. Provide the corrected JavaScript logic to clear existing intervals/instances before starting a new one so it does not duplicate.
+   - NEW FEATURE: In addition to the default 15, 30, and 60-minute buttons, add a custom input field that allows the user to type in their desired number of minutes and start the timer. Provide the HTML and JS for this addition.
+
+Please provide the updated CSS variables first, followed by the isolated code blocks for the branding/home page updates, and finally the fixed and upgraded JavaScript/HTML for the Flip Clock Timer.

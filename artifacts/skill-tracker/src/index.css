@@ -66,66 +66,73 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* ─── BloomBox Brand Palette ────────────────────────────────
+   #181A2F  deep navy (darkest bg)
+   #242E49  navy (card / sidebar)
+   #37415C  slate (borders / muted)
+   #FDA481  coral peach (primary CTA)
+   #B4182D  crimson (secondary / destructive)
+   #54162B  dark burgundy (hover / accent)
+   ──────────────────────────────────────────────────────── */
+
 :root {
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
-
   --opaque-button-border-intensity: -8;
-
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  /* Warm Sand / Terracotta / Sage */
-  --background: 40 33% 98%;
-  --foreground: 20 14% 16%;
-  
-  --border: 30 15% 90%;
-  
+  /* Light mode — clean canvas, brand accents */
+  --background: 230 40% 97%;
+  --foreground: 235 32% 14%;
+
+  --border: 224 20% 88%;
+
   --card: 0 0% 100%;
-  --card-foreground: 20 14% 16%;
-  --card-border: 30 15% 90%;
-  
-  --sidebar: 35 30% 95%;
-  --sidebar-foreground: 20 14% 16%;
-  --sidebar-border: 30 15% 90%;
-  --sidebar-primary: 25 35% 45%;
-  --sidebar-primary-foreground: 40 33% 98%;
-  --sidebar-accent: 35 30% 90%;
-  --sidebar-accent-foreground: 20 14% 16%;
-  --sidebar-ring: 25 35% 45%;
+  --card-foreground: 235 32% 14%;
+  --card-border: 224 20% 90%;
+
+  --sidebar: 224 34% 21%;           /* #242E49 — keep sidebar dark */
+  --sidebar-foreground: 230 60% 94%;
+  --sidebar-border: 224 25% 29%;
+  --sidebar-primary: 17 90% 66%;    /* coral on dark sidebar */
+  --sidebar-primary-foreground: 235 32% 12%;
+  --sidebar-accent: 224 25% 29%;    /* #37415C */
+  --sidebar-accent-foreground: 230 60% 94%;
+  --sidebar-ring: 17 90% 66%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 20 14% 16%;
-  --popover-border: 30 15% 90%;
+  --popover-foreground: 235 32% 14%;
+  --popover-border: 224 20% 88%;
 
-  --primary: 25 40% 45%;
-  --primary-foreground: 40 33% 98%;
+  --primary: 17 88% 52%;            /* darker coral for white-bg contrast */
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 130 15% 45%;
-  --secondary-foreground: 40 33% 98%;
+  --secondary: 352 76% 40%;         /* #B4182D crimson */
+  --secondary-foreground: 0 0% 100%;
 
-  --muted: 35 25% 92%;
-  --muted-foreground: 20 10% 45%;
+  --muted: 224 20% 93%;
+  --muted-foreground: 224 15% 45%;
 
-  --accent: 35 30% 90%;
-  --accent-foreground: 20 14% 16%;
+  --accent: 224 20% 93%;
+  --accent-foreground: 235 32% 14%;
 
-  --destructive: 0 60% 50%;
+  --destructive: 352 76% 40%;
   --destructive-foreground: 0 0% 100%;
 
-  --input: 30 15% 85%;
-  --ring: 25 40% 45%;
+  --input: 224 20% 88%;
+  --ring: 17 88% 52%;
 
-  --chart-1: 25 40% 45%;
-  --chart-2: 130 15% 45%;
-  --chart-3: 40 30% 60%;
-  --chart-4: 20 20% 70%;
-  --chart-5: 200 15% 50%;
+  --chart-1: 17 88% 52%;
+  --chart-2: 352 76% 40%;
+  --chart-3: 224 34% 40%;
+  --chart-4: 17 97% 72%;
+  --chart-5: 340 58% 35%;
 
   --app-font-sans: 'Inter', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
-  
+
   --radius: 0.75rem;
 
   --sidebar-primary-border: hsl(from hsl(var(--sidebar-primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
@@ -138,59 +145,58 @@
 }
 
 .dark {
-  --button-outline: rgba(255,255,255, .10);
+  --button-outline: rgba(255,255,255, .08);
   --badge-outline: rgba(255,255,255, .05);
-
   --opaque-button-border-intensity: 9;
-
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  --background: 20 15% 12%;
-  --foreground: 40 33% 96%;
-  
-  --border: 20 15% 20%;
-  
-  --card: 20 15% 15%;
-  --card-foreground: 40 33% 96%;
-  --card-border: 20 15% 22%;
-  
-  --sidebar: 20 15% 10%;
-  --sidebar-foreground: 40 33% 96%;
-  --sidebar-border: 20 15% 18%;
-  --sidebar-primary: 25 35% 55%;
-  --sidebar-primary-foreground: 20 15% 12%;
-  --sidebar-accent: 20 15% 20%;
-  --sidebar-accent-foreground: 40 33% 96%;
-  --sidebar-ring: 25 35% 55%;
+  /* Dark mode — full deep navy palette */
+  --background: 235 32% 14%;        /* #181A2F */
+  --foreground: 230 50% 93%;
 
-  --popover: 20 15% 15%;
-  --popover-foreground: 40 33% 96%;
-  --popover-border: 20 15% 22%;
+  --border: 224 25% 29%;            /* #37415C */
 
-  --primary: 25 40% 55%;
-  --primary-foreground: 20 15% 12%;
+  --card: 224 34% 21%;              /* #242E49 */
+  --card-foreground: 230 50% 93%;
+  --card-border: 224 25% 29%;
 
-  --secondary: 130 15% 50%;
-  --secondary-foreground: 20 15% 12%;
+  --sidebar: 235 34% 10%;           /* slightly darker than bg */
+  --sidebar-foreground: 230 60% 94%;
+  --sidebar-border: 224 25% 22%;
+  --sidebar-primary: 17 97% 75%;    /* #FDA481 coral */
+  --sidebar-primary-foreground: 235 32% 12%;
+  --sidebar-accent: 224 25% 29%;    /* #37415C */
+  --sidebar-accent-foreground: 230 60% 94%;
+  --sidebar-ring: 17 97% 75%;
 
-  --muted: 20 15% 20%;
-  --muted-foreground: 40 20% 70%;
+  --popover: 224 34% 21%;
+  --popover-foreground: 230 50% 93%;
+  --popover-border: 224 25% 29%;
 
-  --accent: 20 15% 20%;
-  --accent-foreground: 40 33% 96%;
+  --primary: 17 97% 75%;            /* #FDA481 coral */
+  --primary-foreground: 235 32% 12%;
 
-  --destructive: 0 50% 40%;
-  --destructive-foreground: 0 0% 100%;
+  --secondary: 352 76% 40%;         /* #B4182D crimson */
+  --secondary-foreground: 230 50% 93%;
 
-  --input: 20 15% 25%;
-  --ring: 25 40% 55%;
+  --muted: 224 25% 29%;             /* #37415C */
+  --muted-foreground: 224 30% 65%;
 
-  --chart-1: 25 40% 55%;
-  --chart-2: 130 15% 50%;
-  --chart-3: 40 30% 60%;
-  --chart-4: 20 20% 70%;
-  --chart-5: 200 15% 50%;
+  --accent: 224 25% 29%;
+  --accent-foreground: 230 50% 93%;
+
+  --destructive: 352 76% 40%;
+  --destructive-foreground: 230 50% 93%;
+
+  --input: 224 25% 26%;
+  --ring: 17 97% 75%;
+
+  --chart-1: 17 97% 75%;
+  --chart-2: 352 76% 50%;
+  --chart-3: 224 34% 55%;
+  --chart-4: 17 97% 85%;
+  --chart-5: 340 58% 48%;
 }
 
 @layer base {
