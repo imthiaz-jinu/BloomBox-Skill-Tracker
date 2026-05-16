@@ -1,0 +1,27 @@
+Act as an expert Front-End Developer and UI/UX Designer. I have already built a working prototype for a web-based "Personal Skill Tracker" application. I need to integrate new features and UI updates into my project. 
+
+CRITICAL CONSTRAINT: Do not rewrite my entire application or alter my existing core logic. Provide modular code snippets (HTML, CSS, JS, or framework-specific components) and clear instructions on where to insert them so I can add these features without breaking my current setup.
+
+Here are the exact additions and styling requirements I need:
+
+1. Home Page Structure & UI: 
+   - Design a highly motivating, beautifully structured Home Page.
+   - Include a unique introductory hero section featuring an inspiring quote.
+   - Design a section highlighting the "Features" of the app.
+   - Include standard necessary home page elements (header, footer, navigation).
+   - The main interfaces for "Skill Marking/Tracking" and "Analytics" must be nested inside or prominently accessible directly from this new home page.
+
+2. Color Palette (Brown Theme):
+   - The overall UI theme must exclusively use a palette of dark and light 'brown' shades. 
+   - Please provide CSS variables (custom properties) for these specific brown shades so I can easily apply them across my existing CSS.
+
+3. Dark Mode / Light Mode Toggle:
+   - Implement a dark/light mode toggle. 
+   - Both modes must utilize the brown color palette (e.g., deep chocolate browns for dark mode backgrounds, soft beige/mocha for light mode backgrounds). Include the CSS and necessary JavaScript for the toggle switch.
+
+4. Flip Clock Timer Component:
+   - Create a visually appealing "Flip Clock" style timer.
+   - Include quick-start default timing buttons for: 15 minutes, 30 minutes, and 60 minutes.
+   - Provide the necessary CSS for the flip animation and the JS for the countdown logic.
+
+Please provide the CSS variables for the theme first, followed by the modular HTML/CSS/JS for the Home page, the Theme Toggle, and the Flip Clock Timer.

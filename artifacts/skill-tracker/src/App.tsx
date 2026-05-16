@@ -4,11 +4,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Layout from "@/components/Layout";
+import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import Skills from "@/pages/Skills";
 import SkillDetail from "@/pages/SkillDetail";
 import Sessions from "@/pages/Sessions";
 import Profile from "@/pages/Profile";
+import FlipClock from "@/pages/FlipClock";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,16 +23,25 @@ const queryClient = new QueryClient({
 
 function Router() {
   return (
-    <Layout>
-      <Switch>
-        <Route path="/" component={Dashboard} />
-        <Route path="/skills" component={Skills} />
-        <Route path="/skills/:id" component={SkillDetail} />
-        <Route path="/sessions" component={Sessions} />
-        <Route path="/profile" component={Profile} />
-        <Route component={NotFound} />
-      </Switch>
-    </Layout>
+    <Switch>
+      {/* Landing page — no sidebar */}
+      <Route path="/" component={Landing} />
+
+      {/* App pages — wrapped in sidebar layout */}
+      <Route>
+        <Layout>
+          <Switch>
+            <Route path="/dashboard" component={Dashboard} />
+            <Route path="/skills" component={Skills} />
+            <Route path="/skills/:id" component={SkillDetail} />
+            <Route path="/sessions" component={Sessions} />
+            <Route path="/timer" component={FlipClock} />
+            <Route path="/profile" component={Profile} />
+            <Route component={NotFound} />
+          </Switch>
+        </Layout>
+      </Route>
+    </Switch>
   );
 }
 

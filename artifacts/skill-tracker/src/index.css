@@ -202,3 +202,14 @@
     @apply font-sans antialiased bg-background text-foreground;
   }
 }
+
+/* Flip clock animations */
+@keyframes flipTop {
+  0%   { transform: rotateX(0deg); }
+  100% { transform: rotateX(-90deg); }
+}
+
+@keyframes flipBottom {
+  0%   { transform: rotateX(90deg); }
+  100% { transform: rotateX(0deg); }
+}
