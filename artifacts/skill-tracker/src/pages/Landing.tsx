@@ -257,7 +257,9 @@ export default function Landing() {
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
         >
-          <BloomBoxLogo size={52} />
+          <div className="flex justify-center">
+            <BloomBoxLogo size={52} />
+          </div>
           <h2 className="text-4xl font-bold text-foreground mt-6 mb-4">
             Your best self is waiting.
           </h2>
