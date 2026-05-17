@@ -1,10 +1,5 @@
 import { useState } from "react";
-import {
-  useListSessions, useListSkills, useCreateSession, useDeleteSession,
-  getListSessionsQueryKey, getGetDashboardSummaryQueryKey, getGetActivityFeedQueryKey,
-  getListSkillSessionsQueryKey, getGetSkillQueryKey,
-} from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useBloomBox } from "@/contexts/BloomBoxContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Trash2, Clock, Star } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -20,11 +15,11 @@ import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 
 const schema = z.object({
-  skillId: z.coerce.number().min(1, "Select a skill"),
+  skillId:         z.coerce.number().min(1, "Select a skill"),
   durationMinutes: z.coerce.number().min(1, "At least 1 minute"),
-  selfRating: z.number().min(1).max(10),
-  notes: z.string().optional(),
-  date: z.string().min(1),
+  selfRating:      z.number().min(1).max(10),
+  notes:           z.string().optional(),
+  date:            z.string().min(1),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -37,13 +32,9 @@ function formatMinutes(m: number) {
 }
 
 export default function Sessions() {
-  const { data: sessions, isLoading } = useListSessions();
-  const { data: skills } = useListSkills();
-  const createSession = useCreateSession();
-  const deleteSession = useDeleteSession();
-  const queryClient = useQueryClient();
+  const { sessions, skills, createSession, deleteSession } = useBloomBox();
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
+  const [open,   setOpen]   = useState(false);
   const [rating, setRating] = useState(7);
 
   const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<FormValues>({
@@ -56,51 +47,30 @@ export default function Sessions() {
   });
 
   const onSubmit = (values: FormValues) => {
-    createSession.mutate(
-      { data: { ...values, selfRating: rating } },
-      {
-        onSuccess: (session) => {
-          queryClient.invalidateQueries({ queryKey: getListSessionsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetActivityFeedQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getListSkillSessionsQueryKey(values.skillId) });
-          queryClient.invalidateQueries({ queryKey: getGetSkillQueryKey(values.skillId) });
-          toast({ title: "Session logged" });
-          setOpen(false);
-          reset({ date: new Date().toISOString().split("T")[0], durationMinutes: 30, selfRating: 7 });
-          setRating(7);
-        },
-        onError: () => toast({ title: "Error", description: "Could not log session.", variant: "destructive" }),
-      }
-    );
+    try {
+      createSession({ ...values, selfRating: rating });
+      toast({ title: "Session logged" });
+      setOpen(false);
+      reset({ date: new Date().toISOString().split("T")[0], durationMinutes: 30, selfRating: 7 });
+      setRating(7);
+    } catch {
+      toast({ title: "Error", description: "Could not log session.", variant: "destructive" });
+    }
   };
 
-  const handleDelete = (id: number, skillId: number) => {
-    deleteSession.mutate(
-      { id },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListSessionsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetActivityFeedQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getListSkillSessionsQueryKey(skillId) });
-          queryClient.invalidateQueries({ queryKey: getGetSkillQueryKey(skillId) });
-          toast({ title: "Session deleted" });
-        },
-      }
-    );
+  const handleDelete = (id: number) => {
+    deleteSession(id);
+    toast({ title: "Session deleted" });
   };
 
-  const grouped = sessions?.reduce(
+  const grouped = sessions.reduce(
     (acc, s) => {
-      const key = s.date;
-      if (!acc[key]) acc[key] = [];
-      acc[key].push(s);
+      if (!acc[s.date]) acc[s.date] = [];
+      acc[s.date].push(s);
       return acc;
     },
     {} as Record<string, typeof sessions>
-  ) ?? {};
-
+  );
   const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
 
   return (
@@ -113,7 +83,7 @@ export default function Sessions() {
         <div>
           <h2 className="text-2xl font-bold text-foreground">Sessions</h2>
           <p className="text-muted-foreground text-sm mt-1">
-            {sessions ? `${sessions.length} session${sessions.length !== 1 ? "s" : ""} logged` : "Loading..."}
+            {`${sessions.length} session${sessions.length !== 1 ? "s" : ""} logged`}
           </p>
         </div>
         <Button onClick={() => setOpen(true)} className="gap-2">
@@ -121,13 +91,7 @@ export default function Sessions() {
         </Button>
       </motion.div>
 
-      {isLoading ? (
-        <div className="space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-20 rounded-xl bg-muted animate-pulse" />
-          ))}
-        </div>
-      ) : sessions?.length === 0 ? (
+      {sessions.length === 0 ? (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -175,7 +139,7 @@ export default function Sessions() {
                         )}
                       </div>
                       <button
-                        onClick={() => handleDelete(session.id, session.skillId)}
+                        onClick={() => handleDelete(session.id)}
                         className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all flex-shrink-0"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -203,7 +167,7 @@ export default function Sessions() {
                   <SelectValue placeholder="Choose a skill..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {skills?.map((s) => (
+                  {skills.map((s) => (
                     <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -226,15 +190,12 @@ export default function Sessions() {
                 <Label>How did it feel? ({rating}/10)</Label>
               </div>
               <Slider
-                min={1}
-                max={10}
-                step={1}
+                min={1} max={10} step={1}
                 value={[rating]}
                 onValueChange={([v]) => setRating(v)}
               />
               <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Rough</span>
-                <span>Excellent</span>
+                <span>Rough</span><span>Excellent</span>
               </div>
             </div>
             <div className="space-y-1.5">
@@ -243,9 +204,7 @@ export default function Sessions() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={createSession.isPending}>
-                {createSession.isPending ? "Saving..." : "Log session"}
-              </Button>
+              <Button type="submit">Log session</Button>
             </DialogFooter>
           </form>
         </DialogContent>

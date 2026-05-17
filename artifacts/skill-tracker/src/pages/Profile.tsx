@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useGetProfile, useUpdateProfile, useGetDashboardSummary, getGetProfileQueryKey } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useBloomBox } from "@/contexts/BloomBoxContext";
 import { motion } from "framer-motion";
 import { User, Clock, BookOpen, Flame, Star, Edit2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { sanitizeText } from "@/lib/sanitize";
 
 function formatMinutes(m: number) {
   if (m < 60) return `${m}m`;
@@ -18,47 +16,31 @@ function formatMinutes(m: number) {
 }
 
 export default function Profile() {
-  const queryClient = useQueryClient();
+  const { profile, updateProfile, summary } = useBloomBox();
   const { toast } = useToast();
-  const { data: profile, isLoading } = useGetProfile();
-  const { data: summary } = useGetDashboardSummary();
-  const updateProfile = useUpdateProfile();
 
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState("");
-  const [bio, setBio] = useState("");
-  const [goal, setGoal] = useState("");
+  const [name,    setName]    = useState("");
+  const [bio,     setBio]     = useState("");
+  const [goal,    setGoal]    = useState("");
 
   const startEdit = () => {
-    setName(profile?.name ?? "");
-    setBio(profile?.bio ?? "");
-    setGoal(profile?.goal ?? "");
+    setName(profile.name);
+    setBio(profile.bio);
+    setGoal(profile.goal);
     setEditing(true);
   };
 
   const save = () => {
     if (!name.trim()) { toast({ title: "Name is required", variant: "destructive" }); return; }
-    updateProfile.mutate(
-      { data: { name: sanitizeText(name, 100), bio: sanitizeText(bio, 500), goal: sanitizeText(goal, 200) } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
-          toast({ title: "Profile updated" });
-          setEditing(false);
-        },
-        onError: () => toast({ title: "Error", description: "Could not update profile.", variant: "destructive" }),
-      }
-    );
+    try {
+      updateProfile({ name, bio, goal });
+      toast({ title: "Profile updated" });
+      setEditing(false);
+    } catch {
+      toast({ title: "Error", description: "Could not update profile.", variant: "destructive" });
+    }
   };
-
-  if (isLoading) {
-    return (
-      <div className="px-6 py-8 max-w-2xl mx-auto space-y-4">
-        <div className="h-32 rounded-xl bg-muted animate-pulse" />
-        <div className="h-20 rounded-xl bg-muted animate-pulse" />
-      </div>
-    );
-  }
 
   return (
     <div className="px-6 py-8 max-w-2xl mx-auto space-y-6">
@@ -96,16 +78,16 @@ export default function Profile() {
               </div>
             ) : (
               <>
-                <h3 className="text-lg font-semibold text-foreground">{profile?.name ?? "Learner"}</h3>
+                <h3 className="text-lg font-semibold text-foreground">{profile.name || "Learner"}</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Member since {profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "—"}
+                  Member since {new Date(profile.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
                 </p>
               </>
             )}
           </div>
           {editing ? (
             <div className="flex gap-2">
-              <Button size="sm" onClick={save} disabled={updateProfile.isPending} className="gap-1.5">
+              <Button size="sm" onClick={save} className="gap-1.5">
                 <Check className="w-3.5 h-3.5" /> Save
               </Button>
               <Button size="sm" variant="outline" onClick={() => setEditing(false)} className="gap-1.5">
@@ -143,7 +125,7 @@ export default function Profile() {
           </div>
         ) : (
           <div className="space-y-3">
-            {profile?.bio ? (
+            {profile.bio ? (
               <div>
                 <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-1">About</p>
                 <p className="text-sm text-foreground">{profile.bio}</p>
@@ -151,7 +133,7 @@ export default function Profile() {
             ) : (
               <p className="text-sm text-muted-foreground italic">No bio added yet.</p>
             )}
-            {profile?.goal && (
+            {profile.goal && (
               <div>
                 <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-1">Current goal</p>
                 <div className="flex items-start gap-2">
@@ -174,10 +156,10 @@ export default function Profile() {
         <h3 className="text-sm font-semibold text-foreground mb-4">Your stats</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
-            { icon: BookOpen, label: "Skills", value: summary?.totalSkills ?? 0, color: "text-blue-500" },
-            { icon: Clock, label: "Time logged", value: formatMinutes(summary?.totalMinutes ?? 0), color: "text-amber-500" },
-            { icon: Flame, label: "Day streak", value: `${summary?.streakDays ?? 0}d`, color: "text-red-500" },
-            { icon: Star, label: "Avg rating", value: summary?.avgRating ? `${summary.avgRating}/10` : "—", color: "text-purple-500" },
+            { icon: BookOpen, label: "Skills",      value: summary.totalSkills,                                   color: "text-blue-500" },
+            { icon: Clock,    label: "Time logged",  value: formatMinutes(summary.totalMinutes),                  color: "text-amber-500" },
+            { icon: Flame,    label: "Day streak",   value: `${summary.streakDays}d`,                             color: "text-red-500" },
+            { icon: Star,     label: "Avg rating",   value: summary.avgRating ? `${summary.avgRating}/10` : "—", color: "text-purple-500" },
           ].map(({ icon: Icon, label, value, color }) => (
             <div key={label} className="text-center p-3 rounded-lg bg-muted/40">
               <Icon className={`w-5 h-5 mx-auto mb-1.5 ${color}`} />
@@ -188,7 +170,7 @@ export default function Profile() {
         </div>
       </motion.div>
 
-      {summary?.topSkill && (
+      {summary.topSkill && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}

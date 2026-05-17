@@ -1,12 +1,6 @@
 import { useState } from "react";
 import { useRoute, Link } from "wouter";
-import {
-  useGetSkill, useListSkillSessions, useListSkillResources, useGetScratchpad, useUpsertScratchpad,
-  useCreateSession, useDeleteSession, useCreateResource, useDeleteResource,
-  getGetSkillQueryKey, getListSkillSessionsQueryKey, getListSkillResourcesQueryKey, getGetScratchpadQueryKey,
-  getGetDashboardSummaryQueryKey, getGetActivityFeedQueryKey, getListSessionsQueryKey,
-} from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useBloomBox } from "@/contexts/BloomBoxContext";
 import { motion } from "framer-motion";
 import { ArrowLeft, Plus, Trash2, Link2, FileText, StickyNote, Clock, Star, BookMarked } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -21,26 +15,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Slider } from "@/components/ui/slider";
-import { sanitizeUrl, sanitizeText, isUrlSafeForZod } from "@/lib/sanitize";
+import { sanitizeUrl, isUrlSafeForZod } from "@/lib/sanitize";
 
 const sessionSchema = z.object({
   durationMinutes: z.coerce.number().min(1),
-  selfRating: z.number().min(1).max(10),
-  notes: z.string().optional(),
-  date: z.string().min(1),
+  selfRating:      z.number().min(1).max(10),
+  notes:           z.string().optional(),
+  date:            z.string().min(1),
 });
 
 const resourceSchema = z.object({
-  title: z.string().min(1, "Title required"),
-  type: z.enum(["link", "note", "pdf"]),
-  // Reject javascript:, data:, and other non-http schemes at validation time
-  url: z.string().optional().refine(isUrlSafeForZod, {
-    message: "URL must start with https:// or http://",
-  }),
+  title:   z.string().min(1, "Title required"),
+  type:    z.enum(["link", "note", "pdf"]),
+  url:     z.string().optional().refine(isUrlSafeForZod, { message: "URL must start with https:// or http://" }),
   content: z.string().optional(),
 });
 
-type SessionForm = z.infer<typeof sessionSchema>;
+type SessionForm  = z.infer<typeof sessionSchema>;
 type ResourceForm = z.infer<typeof resourceSchema>;
 
 function formatMinutes(m: number) {
@@ -51,40 +42,33 @@ function formatMinutes(m: number) {
 }
 
 const RESOURCE_ICONS: Record<string, React.ElementType> = {
-  link: Link2,
-  note: FileText,
-  pdf: BookMarked,
+  link: Link2, note: FileText, pdf: BookMarked,
 };
 
 export default function SkillDetail() {
-  const [, params] = useRoute("/skills/:id");
-  const id = parseInt(params?.id ?? "0", 10);
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
+  const [, params]   = useRoute("/skills/:id");
+  const id           = parseInt(params?.id ?? "0", 10);
+  const { toast }    = useToast();
 
-  const { data: skill, isLoading } = useGetSkill(id, { query: { enabled: !!id, queryKey: getGetSkillQueryKey(id) } });
-  const { data: sessions } = useListSkillSessions(id, { query: { enabled: !!id, queryKey: getListSkillSessionsQueryKey(id) } });
-  const { data: resources } = useListSkillResources(id, { query: { enabled: !!id, queryKey: getListSkillResourcesQueryKey(id) } });
-  const { data: scratchpad } = useGetScratchpad(id, { query: { enabled: !!id, queryKey: getGetScratchpadQueryKey(id) } });
-  const upsertScratchpad = useUpsertScratchpad();
-  const createSession = useCreateSession();
-  const deleteSession = useDeleteSession();
-  const createResource = useCreateResource();
-  const deleteResource = useDeleteResource();
+  const {
+    getSkill, getSkillSessions, getSkillResources, getScratchpad, upsertScratchpad,
+    createSession, deleteSession, createResource, deleteResource,
+  } = useBloomBox();
 
-  const [sessionOpen, setSessionOpen] = useState(false);
+  const skill     = getSkill(id);
+  const sessions  = getSkillSessions(id);
+  const resources = getSkillResources(id);
+  const padValue  = getScratchpad(id);
+
+  const [sessionOpen,  setSessionOpen]  = useState(false);
   const [resourceOpen, setResourceOpen] = useState(false);
-  const [padContent, setPadContent] = useState<string | null>(null);
-  const [padSaving, setPadSaving] = useState(false);
-  const [rating, setRating] = useState(7);
+  const [padContent,   setPadContent]   = useState<string | null>(null);
+  const [padSaving,    setPadSaving]    = useState(false);
+  const [rating,       setRating]       = useState(7);
 
   const sessionForm = useForm<SessionForm>({
     resolver: zodResolver(sessionSchema),
-    defaultValues: {
-      date: new Date().toISOString().split("T")[0],
-      selfRating: 7,
-      durationMinutes: 30,
-    },
+    defaultValues: { date: new Date().toISOString().split("T")[0], selfRating: 7, durationMinutes: 30 },
   });
 
   const resourceForm = useForm<ResourceForm>({
@@ -93,59 +77,35 @@ export default function SkillDetail() {
   });
 
   const onAddSession = (values: SessionForm) => {
-    createSession.mutate(
-      { data: { ...values, skillId: id, selfRating: rating } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListSkillSessionsQueryKey(id) });
-          queryClient.invalidateQueries({ queryKey: getGetSkillQueryKey(id) });
-          queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetActivityFeedQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getListSessionsQueryKey() });
-          toast({ title: "Session logged" });
-          setSessionOpen(false);
-          sessionForm.reset({ date: new Date().toISOString().split("T")[0], durationMinutes: 30, selfRating: 7 });
-          setRating(7);
-        },
-        onError: () => toast({ title: "Error", description: "Could not log session.", variant: "destructive" }),
-      }
-    );
+    try {
+      createSession({ ...values, skillId: id, selfRating: rating });
+      toast({ title: "Session logged" });
+      setSessionOpen(false);
+      sessionForm.reset({ date: new Date().toISOString().split("T")[0], durationMinutes: 30, selfRating: 7 });
+      setRating(7);
+    } catch {
+      toast({ title: "Error", description: "Could not log session.", variant: "destructive" });
+    }
   };
 
   const onAddResource = (values: ResourceForm) => {
-    createResource.mutate(
-      { data: { ...values, skillId: id } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListSkillResourcesQueryKey(id) });
-          toast({ title: "Resource added" });
-          setResourceOpen(false);
-          resourceForm.reset({ type: "link" });
-        },
-        onError: () => toast({ title: "Error", description: "Could not add resource.", variant: "destructive" }),
-      }
-    );
+    try {
+      createResource({ ...values, skillId: id });
+      toast({ title: "Resource added" });
+      setResourceOpen(false);
+      resourceForm.reset({ type: "link" });
+    } catch {
+      toast({ title: "Error", description: "Could not add resource.", variant: "destructive" });
+    }
   };
 
   const savePad = () => {
     if (padContent === null) return;
     setPadSaving(true);
-    upsertScratchpad.mutate(
-      { id, data: { content: padContent } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getGetScratchpadQueryKey(id) });
-          setPadSaving(false);
-          toast({ title: "Saved" });
-        },
-        onError: () => { setPadSaving(false); toast({ title: "Error", variant: "destructive" }); },
-      }
-    );
+    upsertScratchpad(id, padContent);
+    setPadSaving(false);
+    toast({ title: "Saved" });
   };
-
-  if (isLoading) {
-    return <div className="px-6 py-8"><div className="h-8 w-48 bg-muted animate-pulse rounded" /></div>;
-  }
 
   if (!skill) {
     return (
@@ -193,15 +153,9 @@ export default function SkillDetail() {
       {/* Tabs */}
       <Tabs defaultValue="sessions">
         <TabsList className="mb-4">
-          <TabsTrigger value="sessions" className="gap-2">
-            <Clock className="w-3.5 h-3.5" /> Sessions
-          </TabsTrigger>
-          <TabsTrigger value="resources" className="gap-2">
-            <BookMarked className="w-3.5 h-3.5" /> Resources
-          </TabsTrigger>
-          <TabsTrigger value="scratch" className="gap-2">
-            <StickyNote className="w-3.5 h-3.5" /> Scratchpad
-          </TabsTrigger>
+          <TabsTrigger value="sessions"   className="gap-2"><Clock    className="w-3.5 h-3.5" /> Sessions</TabsTrigger>
+          <TabsTrigger value="resources"  className="gap-2"><BookMarked className="w-3.5 h-3.5" /> Resources</TabsTrigger>
+          <TabsTrigger value="scratch"    className="gap-2"><StickyNote className="w-3.5 h-3.5" /> Scratchpad</TabsTrigger>
         </TabsList>
 
         {/* Sessions tab */}
@@ -211,16 +165,14 @@ export default function SkillDetail() {
               <Plus className="w-3.5 h-3.5" /> Log session
             </Button>
           </div>
-          {sessions?.length === 0 ? (
+          {sessions.length === 0 ? (
             <div className="text-center py-16 text-muted-foreground text-sm">No sessions logged yet.</div>
           ) : (
             <div className="space-y-3">
-              {sessions?.map((session, i) => (
+              {sessions.map((session, i) => (
                 <motion.div
                   key={session.id}
-                  initial={{ opacity: 0, x: -8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.04 }}
+                  initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}
                   className="group flex items-start gap-4 bg-card border border-card-border rounded-xl p-4"
                 >
                   <div className="flex-1 min-w-0">
@@ -236,17 +188,7 @@ export default function SkillDetail() {
                     {session.notes && <p className="text-sm text-muted-foreground line-clamp-2">{session.notes}</p>}
                   </div>
                   <button
-                    onClick={() => {
-                      deleteSession.mutate({ id: session.id }, {
-                        onSuccess: () => {
-                          queryClient.invalidateQueries({ queryKey: getListSkillSessionsQueryKey(id) });
-                          queryClient.invalidateQueries({ queryKey: getGetSkillQueryKey(id) });
-                          queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
-                          queryClient.invalidateQueries({ queryKey: getListSessionsQueryKey() });
-                          toast({ title: "Session deleted" });
-                        },
-                      });
-                    }}
+                    onClick={() => { deleteSession(session.id); toast({ title: "Session deleted" }); }}
                     className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -264,28 +206,25 @@ export default function SkillDetail() {
               <Plus className="w-3.5 h-3.5" /> Add resource
             </Button>
           </div>
-          {resources?.length === 0 ? (
+          {resources.length === 0 ? (
             <div className="text-center py-16 text-muted-foreground text-sm">No resources saved yet.</div>
           ) : (
             <div className="grid sm:grid-cols-2 gap-3">
-              {resources?.map((resource, i) => {
+              {resources.map((resource, i) => {
                 const Icon = RESOURCE_ICONS[resource.type] ?? FileText;
+                const safeUrl = sanitizeUrl(resource.url);
                 return (
                   <motion.div
                     key={resource.id}
-                    initial={{ opacity: 0, scale: 0.97 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: i * 0.05 }}
+                    initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05 }}
                     className="group bg-card border border-card-border rounded-xl p-4 flex gap-3"
                   >
                     <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
                       <Icon className="w-4 h-4 text-muted-foreground" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      {resource.url && sanitizeUrl(resource.url) ? (
-                        // sanitizeUrl returns "" for javascript:/data: URIs — second line of
-                        // defense after the Zod schema refinement that guards the write path.
-                        <a href={sanitizeUrl(resource.url)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary hover:underline truncate block">
+                      {safeUrl ? (
+                        <a href={safeUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary hover:underline truncate block">
                           {resource.title}
                         </a>
                       ) : (
@@ -295,14 +234,7 @@ export default function SkillDetail() {
                       <span className="text-xs text-muted-foreground capitalize mt-1 inline-block">{resource.type}</span>
                     </div>
                     <button
-                      onClick={() => {
-                        deleteResource.mutate({ id: resource.id }, {
-                          onSuccess: () => {
-                            queryClient.invalidateQueries({ queryKey: getListSkillResourcesQueryKey(id) });
-                            toast({ title: "Resource deleted" });
-                          },
-                        });
-                      }}
+                      onClick={() => { deleteResource(resource.id); toast({ title: "Resource deleted" }); }}
                       className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all self-start"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -321,7 +253,7 @@ export default function SkillDetail() {
             <textarea
               className="w-full h-64 bg-card border border-card-border rounded-xl p-4 text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all font-mono"
               placeholder="Jot down anything here — ideas, key concepts, rough code snippets..."
-              value={padContent ?? scratchpad?.content ?? ""}
+              value={padContent ?? padValue}
               onChange={(e) => setPadContent(e.target.value)}
             />
             <div className="flex justify-end">
@@ -336,9 +268,7 @@ export default function SkillDetail() {
       {/* Log session dialog */}
       <Dialog open={sessionOpen} onOpenChange={setSessionOpen}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Log a session for {skill.name}</DialogTitle>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>Log a session for {skill.name}</DialogTitle></DialogHeader>
           <form onSubmit={sessionForm.handleSubmit(onAddSession)} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
@@ -354,21 +284,9 @@ export default function SkillDetail() {
               </div>
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label>How did it feel? ({rating}/10)</Label>
-              </div>
-              <Slider
-                min={1}
-                max={10}
-                step={1}
-                value={[rating]}
-                onValueChange={([v]) => setRating(v)}
-                className="w-full"
-              />
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Rough</span>
-                <span>Excellent</span>
-              </div>
+              <Label>How did it feel? ({rating}/10)</Label>
+              <Slider min={1} max={10} step={1} value={[rating]} onValueChange={([v]) => setRating(v)} className="w-full" />
+              <div className="flex justify-between text-xs text-muted-foreground"><span>Rough</span><span>Excellent</span></div>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="notes">Notes (optional)</Label>
@@ -376,9 +294,7 @@ export default function SkillDetail() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setSessionOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={createSession.isPending}>
-                {createSession.isPending ? "Saving..." : "Log session"}
-              </Button>
+              <Button type="submit">Log session</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -387,16 +303,12 @@ export default function SkillDetail() {
       {/* Add resource dialog */}
       <Dialog open={resourceOpen} onOpenChange={setResourceOpen}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Add a resource</DialogTitle>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>Add a resource</DialogTitle></DialogHeader>
           <form onSubmit={resourceForm.handleSubmit(onAddResource)} className="space-y-4">
             <div className="space-y-1.5">
               <Label>Type</Label>
               <Select defaultValue="link" onValueChange={(v) => resourceForm.setValue("type", v as "link" | "note" | "pdf")}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="link">Link</SelectItem>
                   <SelectItem value="note">Note</SelectItem>
@@ -414,6 +326,9 @@ export default function SkillDetail() {
             <div className="space-y-1.5">
               <Label htmlFor="url">URL (optional)</Label>
               <Input id="url" type="url" placeholder="https://..." {...resourceForm.register("url")} />
+              {resourceForm.formState.errors.url && (
+                <p className="text-xs text-destructive">{resourceForm.formState.errors.url.message}</p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="rcontent">Notes (optional)</Label>
@@ -421,9 +336,7 @@ export default function SkillDetail() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setResourceOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={createResource.isPending}>
-                {createResource.isPending ? "Saving..." : "Add resource"}
-              </Button>
+              <Button type="submit">Add resource</Button>
             </DialogFooter>
           </form>
         </DialogContent>

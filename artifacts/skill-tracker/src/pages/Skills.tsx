@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useListSkills, useCreateSkill, useDeleteSkill, getListSkillsQueryKey } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useBloomBox } from "@/contexts/BloomBoxContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "wouter";
 import { Plus, Trash2, ChevronRight, BookOpen } from "lucide-react";
@@ -14,25 +13,18 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { sanitizeText } from "@/lib/sanitize";
 
 const COLORS = [
   "#6366f1", "#f97316", "#a855f7", "#3b82f6", "#10b981",
   "#f59e0b", "#ef4444", "#06b6d4", "#84cc16", "#ec4899",
 ];
 
-const LEVEL_LABELS: Record<string, string> = {
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
-};
-
 const schema = z.object({
-  name: z.string().min(1, "Name is required"),
-  category: z.string().min(1, "Category is required"),
-  level: z.enum(["beginner", "intermediate", "advanced"]),
+  name:        z.string().min(1, "Name is required"),
+  category:    z.string().min(1, "Category is required"),
+  level:       z.enum(["beginner", "intermediate", "advanced"]),
   description: z.string().optional(),
-  color: z.string(),
+  color:       z.string(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -45,13 +37,11 @@ function formatMinutes(m: number) {
 }
 
 export default function Skills() {
-  const { data: skills, isLoading } = useListSkills();
-  const createSkill = useCreateSkill();
-  const deleteSkill = useDeleteSkill();
-  const queryClient = useQueryClient();
+  const { skills, createSkill, deleteSkill } = useBloomBox();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [selectedColor, setSelectedColor] = useState(COLORS[0]);
+  const [saving, setSaving] = useState(false);
 
   const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -59,47 +49,38 @@ export default function Skills() {
   });
 
   const onSubmit = (values: FormValues) => {
-    createSkill.mutate(
-      { data: { ...values, color: selectedColor, name: sanitizeText(values.name, 100), category: sanitizeText(values.category, 100), description: sanitizeText(values.description, 500) } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListSkillsQueryKey() });
-          toast({ title: "Skill added", description: `"${values.name}" is ready to track.` });
-          setOpen(false);
-          reset();
-          setSelectedColor(COLORS[0]);
-        },
-        onError: () => toast({ title: "Error", description: "Could not add skill.", variant: "destructive" }),
-      }
-    );
+    setSaving(true);
+    try {
+      createSkill({ ...values, color: selectedColor });
+      toast({ title: "Skill added", description: `"${values.name}" is ready to track.` });
+      setOpen(false);
+      reset();
+      setSelectedColor(COLORS[0]);
+    } catch {
+      toast({ title: "Error", description: "Could not add skill.", variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = (id: number, name: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (!confirm(`Delete "${name}"? This will remove all its sessions and resources.`)) return;
-    deleteSkill.mutate(
-      { id },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListSkillsQueryKey() });
-          toast({ title: "Skill deleted" });
-        },
-      }
-    );
+    deleteSkill(id);
+    toast({ title: "Skill deleted" });
   };
 
   return (
     <div className="px-6 py-8 max-w-5xl mx-auto space-y-6">
       <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
         className="flex items-center justify-between"
       >
         <div>
           <h2 className="text-2xl font-bold text-foreground">Skills</h2>
           <p className="text-muted-foreground text-sm mt-1">
-            {skills ? `${skills.length} skill${skills.length !== 1 ? "s" : ""} tracked` : "Loading..."}
+            {`${skills.length} skill${skills.length !== 1 ? "s" : ""} tracked`}
           </p>
         </div>
         <Button onClick={() => setOpen(true)} className="gap-2">
@@ -107,16 +88,9 @@ export default function Skills() {
         </Button>
       </motion.div>
 
-      {isLoading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-40 rounded-xl bg-muted animate-pulse" />
-          ))}
-        </div>
-      ) : skills?.length === 0 ? (
+      {skills.length === 0 ? (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }}
           className="flex flex-col items-center justify-center py-24 text-center"
         >
           <BookOpen className="w-12 h-12 text-muted-foreground/40 mb-4" />
@@ -129,13 +103,11 @@ export default function Skills() {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <AnimatePresence>
-            {skills?.map((skill, i) => (
+            {skills.map((skill, i) => (
               <motion.div
                 key={skill.id}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ delay: i * 0.05 }}
+                initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }} transition={{ delay: i * 0.05 }}
               >
                 <Link
                   href={`/skills/${skill.id}`}
@@ -157,9 +129,7 @@ export default function Skills() {
                     <p className="text-xs text-muted-foreground mb-2 line-clamp-2">{skill.description}</p>
                   )}
                   <div className="flex items-center gap-2 mb-3">
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">
-                      {skill.level}
-                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{skill.level}</span>
                     <span className="text-xs text-muted-foreground">{skill.category}</span>
                   </div>
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -176,12 +146,9 @@ export default function Skills() {
         </div>
       )}
 
-      {/* Add skill dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Add a new skill</DialogTitle>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>Add a new skill</DialogTitle></DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="name">Skill name</Label>
@@ -196,9 +163,7 @@ export default function Skills() {
             <div className="space-y-1.5">
               <Label>Level</Label>
               <Select defaultValue="beginner" onValueChange={(v) => setValue("level", v as "beginner" | "intermediate" | "advanced")}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="beginner">Beginner</SelectItem>
                   <SelectItem value="intermediate">Intermediate</SelectItem>
@@ -215,24 +180,16 @@ export default function Skills() {
               <div className="flex gap-2 flex-wrap">
                 {COLORS.map((c) => (
                   <button
-                    key={c}
-                    type="button"
-                    onClick={() => setSelectedColor(c)}
+                    key={c} type="button" onClick={() => setSelectedColor(c)}
                     className="w-7 h-7 rounded-full border-2 transition-all"
-                    style={{
-                      backgroundColor: c,
-                      borderColor: selectedColor === c ? c : "transparent",
-                      outline: selectedColor === c ? `3px solid ${c}40` : "none",
-                    }}
+                    style={{ backgroundColor: c, borderColor: selectedColor === c ? c : "transparent", outline: selectedColor === c ? `3px solid ${c}40` : "none" }}
                   />
                 ))}
               </div>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={createSkill.isPending}>
-                {createSkill.isPending ? "Adding..." : "Add skill"}
-              </Button>
+              <Button type="submit" disabled={saving}>{saving ? "Adding..." : "Add skill"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

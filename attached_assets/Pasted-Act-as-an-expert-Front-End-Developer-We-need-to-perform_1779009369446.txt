@@ -1,0 +1,19 @@
+Act as an expert Front-End Developer. We need to perform a major data-storage refactor on the "BloomBox" web app prototype.
+
+CRITICAL CONSTRAINT: Do not rewrite my UI structure or the visual design. Focus entirely on replacing the data storage logic. 
+
+THE BUG / CURRENT ARCHITECTURE ISSUE:
+Currently, when a user enters data (Profile Name, Bio, Skills, Notes, Session Logs), it is being saved to a shared global state or cloud backend. If User A enters data on their phone, User B sees it on their computer. 
+
+THE GOAL:
+I want to completely disconnect the app from any shared database. All data MUST be stored 100% locally on the specific device and browser using `localStorage`. Every device must act as an isolated, private workspace. No data should ever leave the user's device.
+
+WHAT I NEED TO IMPLEMENT:
+1. Disconnect the Backend: Tell me what kind of fetch requests, database initializations, or API calls I need to look for in my existing code so I can delete them.
+2. Local Storage Architecture: Provide a comprehensive JSON structure representing how to store the full suite of user data in `localStorage` under a single key (e.g., `bloombox_data`). This object must include: Profile (Name, Bio), Skills, Notes, and Session Logs.
+3. Universal Save/Load Functions: 
+   - Create a robust `loadBloomBoxData()` function that retrieves this JSON from `localStorage`, parses it, and handles the "first-time user" scenario by returning a clean, empty default template.
+   - Create a `saveBloomBoxData(data)` function that stringifies the object, securely handles storage quota errors, and saves it back to the browser.
+4. Data Sanitization: Include a `sanitizeInput()` function to ensure that when saving Names, Bios, and Notes locally, we are protecting against client-side XSS injection.
+
+Please provide the data structure and the specific JavaScript functions for saving, loading, and sanitizing. Finally, give me a brief example of how to use these new functions to replace a standard "save profile" or "add skill" action.
